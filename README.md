@@ -196,16 +196,15 @@ region, subregion and country form a hierarchy counted per resighting. The
 band colours (`bandColours`, from `rdfs:comment`) are searchable but not
 stored.
 
-Two fields need care:
+Names are indexed once, in `label` (and `labelPrefix` for typeahead), from
+`skos:prefLabel`, `skos:altLabel` and `skos:hiddenLabel` together. There is
+no separate field per label property.
 
-- `prefLabel` holds every preferred label: English, and Māori where a species
-  has a Māori name. A sort on it uses the smaller label ascending and the
-  larger descending, so a species can sort under its Māori name. Sort on
-  `scientificName` for a stable order of species.
-- `label` and `labelPrefix` include `skos:hiddenLabel`, so earlier scientific
-  names and Māori names written without macrons find the species. The index
-  does not fold macrons in general: a name without macrons matches only when
-  the data has it as a hidden label.
+- Including `skos:hiddenLabel` lets earlier scientific names and Māori names
+  written without macrons find the species. The index does not fold macrons
+  in general: a name without macrons matches only when the data has it as a
+  hidden label.
+- Sort on `scientificName` for a stable order of species.
 
 ## Not done yet
 
