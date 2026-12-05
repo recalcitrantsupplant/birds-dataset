@@ -1,6 +1,6 @@
 # Rule sets
 
-Each rule set is SRL (SHACL 1.2 rules). Each one needs a feature that one
+Each rule set is SRL (SPARQL-RL). Each one needs a feature that one
 SPARQL query does not have: recursion over facts that a rule derived, or a
 chain of rules where a later rule reads an earlier rule's output.
 `rules/expected/<rule set>.nt` holds the triples it infers from the files in
