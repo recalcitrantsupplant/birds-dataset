@@ -142,21 +142,27 @@ dim:geography idx:levels ( field:region field:subregion field:country ) .
 
 :ResightingShape a sh:NodeShape ;
     sh:targetClass bird:Resighting ;
+    idx:facetHierarchy dim:geography ;
     sh:property [ idx:field field:text ; sh:path bird:note ] ;
     sh:property [ idx:field field:label ; sh:path ( bird:bird bird:species skos:prefLabel ) ] ;
     sh:property [ idx:field field:species ; sh:path ( bird:bird bird:species ) ] ;
     sh:property [ idx:field field:date ; sh:path bird:date ] ;
     sh:property [ idx:field field:country ; sh:path ( bird:site bird:country ) ] ;
+    sh:property [ idx:field field:subregion ; sh:path ( bird:site bird:country skos:broader ) ] ;
+    sh:property [ idx:field field:region ; sh:path ( bird:site bird:country skos:broader skos:broader ) ] ;
     sh:property [ idx:field field:location ; sh:path ( bird:site geo:hasGeometry geo:asWKT ) ] .
 
 :BandedBirdShape a sh:NodeShape ;
     sh:targetClass bird:BandedBird ;
+    idx:facetHierarchy dim:geography ;
     sh:property [ idx:field field:label ; sh:path ( bird:species skos:prefLabel ) ] ;
     sh:property [ idx:field field:bandNumber ; sh:path bird:bandNumber ] ;
     sh:property [ idx:field field:bandColours ; sh:path rdfs:comment ] ;
     sh:property [ idx:field field:species ; sh:path bird:species ] ;
     sh:property [ idx:field field:date ; sh:path bird:bandedOn ] ;
     sh:property [ idx:field field:country ; sh:path ( bird:bandedAt bird:country ) ] ;
+    sh:property [ idx:field field:subregion ; sh:path ( bird:bandedAt bird:country skos:broader ) ] ;
+    sh:property [ idx:field field:region ; sh:path ( bird:bandedAt bird:country skos:broader skos:broader ) ] ;
     idx:nested [
         idx:joinPath [ sh:inversePath bird:bird ] ;
         idx:property [ idx:field field:sightingDate ; sh:path bird:date ] ;
