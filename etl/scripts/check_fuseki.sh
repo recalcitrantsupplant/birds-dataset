@@ -100,6 +100,11 @@ check "the resighting hierarchy facets by region" \
   "$(query "SELECT ?v { (?fld ?v ?lo ?hi ?c) luc:facet (\"birds\" \"default\" \"\" \"[\\\"${f}sightingRegion\\\"]\" \"\" 1 1) }")" \
   "${region}"
 
+oceania=$(query "SELECT (COUNT(DISTINCT ?e) AS ?n) { VALUES ?c { bird:Occurrence bird:Site bird:Resighting bird:BandedBird } ?e a ?c ; (bird:country|bird:site/bird:country|bird:bandedAt/bird:country)/skos:broader/skos:broader <${region}m49-009> }")
+check "the region filter counts every record SPARQL places in Oceania" \
+  "$(query "SELECT ?total { (?h ?e ?s ?total) luc:query (\"birds\" \"default\" \"*:*\" \"{\\\"op\\\":\\\"=\\\",\\\"args\\\":[{\\\"property\\\":\\\"${f}region\\\"},\\\"${region}m49-009\\\"]}\" \"\" 1 0) }")" \
+  "${oceania:-none}"
+
 check "an unstored field is searchable" \
   "$(query "SELECT ?e { (?h ?e) luc:query (\"birds\" \"[\\\"${f}bandColours\\\"]\" \"orange\" \"\" \"\" 1 0) }")" \
   "https://example.org/birds/id/bird/"

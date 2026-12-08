@@ -153,6 +153,13 @@ records a month in up to 13 countries. It is not kept in git. `just package`
 packs each part, and the full tier when it exists, into `dist/release` for a
 GitHub release.
 
+## Release
+
+The Release workflow publishes a release. In the repository's Actions tab, choose
+**Release**, then **Run workflow**, and give the tag, such as `v0.4.0`, and optionally the
+notes. It runs `just check-fuseki`, then `just package`, and attaches the archives in
+`dist/release` to a new GitHub release of that tag. The full tier is not part of it.
+
 ## Use it
 
 | Consumer | Parts | How |
