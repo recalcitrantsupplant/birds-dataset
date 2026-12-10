@@ -193,15 +193,21 @@ load the rule output too.
 runs ten checks: the union graph has triples, every label is indexed, an
 earlier scientific name and a Māori name without macrons find their species,
 typeahead works without macrons, the scientific-name sort, the taxonomy
-facet, a filter on nested resightings, the resighting region facet, and a
-search on an unstored field. It needs Docker.
+facet, a filter on nested monthly counts, the monthly-count region facet, and
+a search on an unstored field. It needs Docker.
 
-Banded birds carry their resightings as nested records (`idx:nested`, joined
-by `[ sh:inversePath bird:bird ]`), so a filter on resighting country and
-date matches a bird only when one resighting meets both. The resighting
-region, subregion and country form a hierarchy counted per resighting. The
-band colours (`bandColours`, from `rdfs:comment`) are searchable but not
-stored.
+The `birds` index has three shapes: Species, Occurrence and Site. Each species
+carries its monthly GBIF record counts (`bird:MonthlyCount`) as nested records
+(`idx:nested`, joined by `[ sh:inversePath bird:species ]`). A filter on record
+country, month and count matches a species only when one monthly count meets
+all three. Kenya, March and at least 1,000 records finds 2 species. Without
+nesting, the three values could come from different monthly counts, and 8
+species would match. The record region,
+subregion and country form a hierarchy counted per species. The join also
+reaches the species' occurrences, which have a country and a month but no
+record count. Every occurrence's species, country and month also has a
+monthly count, so filters and facets give the same species. The
+protonyms (`protonym`, from `bird:protonym`) are searchable but not stored.
 
 Names are indexed once, in `label` (and `labelPrefix` for typeahead), from
 `skos:prefLabel`, `skos:altLabel` and `skos:hiddenLabel` together. There is

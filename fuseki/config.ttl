@@ -33,7 +33,7 @@ PREFIX text:   <http://jena.apache.org/text#>
 :birds rdf:type text:TextIndexShacl ;
     text:indexId "birds" ;
     text:directory "/fuseki/databases/birds-index" ;
-    text:shapes ( :SpeciesShape :OccurrenceShape :SiteShape :ResightingShape :BandedBirdShape ) ;
+    text:shapes ( :SpeciesShape :OccurrenceShape :SiteShape ) ;
     text:storeValues true ;
     text:exposeConfig true .
 
@@ -76,18 +76,14 @@ field:location     idx:fieldName "location" ; idx:fieldType idx:LatLonField ; id
 field:scheme       idx:fieldName "scheme" ; idx:fieldType idx:KeywordField ; idx:facetable true ; idx:multiValued true .
 field:notation     idx:fieldName "notation" ; idx:fieldType idx:KeywordField ; idx:sortable true .
 
-field:bandNumber   idx:fieldName "bandNumber" ; idx:fieldType idx:KeywordField ; idx:sortable true .
-field:bandColours  idx:fieldName "bandColours" ; idx:fieldType idx:TextField ; idx:stored false .
+field:protonym    idx:fieldName "protonym" ; idx:fieldType idx:TextField ; idx:stored false .
 
-field:sightingDate      idx:fieldName "sightingDate" ; idx:fieldType idx:TemporalField ; idx:sortable true ;
-    idx:storeLiteralMetadata true .
-field:sightingSite      idx:fieldName "sightingSite" ; idx:fieldType idx:KeywordField ; idx:facetable true .
-field:sightingCountry   idx:fieldName "sightingCountry" ; idx:fieldType idx:KeywordField ; idx:facetable true .
-field:sightingSubregion idx:fieldName "sightingSubregion" ; idx:fieldType idx:KeywordField ; idx:facetable true .
-field:sightingRegion    idx:fieldName "sightingRegion" ; idx:fieldType idx:KeywordField ; idx:facetable true .
-field:sightingNote      idx:fieldName "sightingNote" ; idx:fieldType idx:TextField .
-field:sightingNotePrefix idx:fieldName "sightingNotePrefix" ; idx:fieldType idx:TextField ;
-    idx:analyzer [ a text:EdgeNGramAnalyzer ; text:tokenized true ] .
+# The fields of each species' monthly record counts, nested in the species (idx:nested below).
+field:recordCountry   idx:fieldName "recordCountry" ; idx:fieldType idx:KeywordField ; idx:facetable true .
+field:recordSubregion idx:fieldName "recordSubregion" ; idx:fieldType idx:KeywordField ; idx:facetable true .
+field:recordRegion    idx:fieldName "recordRegion" ; idx:fieldType idx:KeywordField ; idx:facetable true .
+field:recordMonth     idx:fieldName "recordMonth" ; idx:fieldType idx:IntField ; idx:facetable true ; idx:sortable true .
+field:recordCount     idx:fieldName "recordCount" ; idx:fieldType idx:IntField ; idx:facetable true ; idx:sortable true .
 
 dim:taxonomy idx:levels ( field:order field:family field:genus ) .
 dim:geography idx:levels ( field:region field:subregion field:country ) .
@@ -99,6 +95,7 @@ dim:geography idx:levels ( field:region field:subregion field:country ) .
     sh:property [ idx:field field:label ; sh:path [ sh:alternativePath ( skos:prefLabel skos:altLabel skos:hiddenLabel ) ] ] ;
     sh:property [ idx:field field:labelPrefix ; sh:path [ sh:alternativePath ( skos:prefLabel skos:altLabel skos:hiddenLabel ) ] ] ;
     sh:property [ idx:field field:scientificName ; sh:path bird:scientificName ] ;
+    sh:property [ idx:field field:protonym ; sh:path bird:protonym ] ;
     sh:property [ idx:field field:text ; sh:path [ sh:alternativePath ( bird:account bird:rangeText ) ] ] ;
     sh:property [ idx:field field:genus ; sh:path skos:broader ] ;
     sh:property [ idx:field field:family ; sh:path ( skos:broader skos:broader ) ] ;
@@ -110,7 +107,23 @@ dim:geography idx:levels ( field:region field:subregion field:country ) .
     sh:property [ idx:field field:migration ; sh:path bird:migration ] ;
     sh:property [ idx:field field:redList ; sh:path bird:redListCategory ] ;
     sh:property [ idx:field field:mass ; sh:path bird:bodyMass ] ;
-    sh:property [ idx:field field:location ; sh:path ( bird:rangeCentroid geo:asWKT ) ] .
+    sh:property [ idx:field field:location ; sh:path ( bird:rangeCentroid geo:asWKT ) ] ;
+    # Each bird:MonthlyCount of the species is one nested record: the number of GBIF records of
+    # the species in one country in one month. A filter's clauses on these fields must hold on
+    # the same record, so "Kenya, March, at least 1,000 records" does not match a species with
+    # 1,000 records in Kenya in June and a few in Kenya in March.
+    # The join also reaches the species' occurrences, which have bird:country and bird:month
+    # too, so they are records without a recordCount. Each occurrence's species, country and
+    # month also has a MonthlyCount, so filters and facets on the species give the same result.
+    idx:nested [
+        idx:joinPath [ sh:inversePath bird:species ] ;
+        idx:property [ idx:field field:recordCountry ; sh:path bird:country ] ;
+        idx:property [ idx:field field:recordSubregion ; sh:path ( bird:country skos:broader ) ] ;
+        idx:property [ idx:field field:recordRegion ; sh:path ( bird:country skos:broader skos:broader ) ] ;
+        idx:property [ idx:field field:recordMonth ; sh:path bird:month ] ;
+        idx:property [ idx:field field:recordCount ; sh:path bird:recordCount ] ;
+        idx:facetHierarchy ( field:recordRegion field:recordSubregion field:recordCountry ) ;
+    ] .
 
 :OccurrenceShape a sh:NodeShape ;
     sh:targetClass bird:Occurrence ;
@@ -139,41 +152,6 @@ dim:geography idx:levels ( field:region field:subregion field:country ) .
     sh:property [ idx:field field:subregion ; sh:path ( bird:country skos:broader ) ] ;
     sh:property [ idx:field field:region ; sh:path ( bird:country skos:broader skos:broader ) ] ;
     sh:property [ idx:field field:location ; sh:path ( geo:hasGeometry geo:asWKT ) ] .
-
-:ResightingShape a sh:NodeShape ;
-    sh:targetClass bird:Resighting ;
-    idx:facetHierarchy dim:geography ;
-    sh:property [ idx:field field:text ; sh:path bird:note ] ;
-    sh:property [ idx:field field:label ; sh:path ( bird:bird bird:species skos:prefLabel ) ] ;
-    sh:property [ idx:field field:species ; sh:path ( bird:bird bird:species ) ] ;
-    sh:property [ idx:field field:date ; sh:path bird:date ] ;
-    sh:property [ idx:field field:country ; sh:path ( bird:site bird:country ) ] ;
-    sh:property [ idx:field field:subregion ; sh:path ( bird:site bird:country skos:broader ) ] ;
-    sh:property [ idx:field field:region ; sh:path ( bird:site bird:country skos:broader skos:broader ) ] ;
-    sh:property [ idx:field field:location ; sh:path ( bird:site geo:hasGeometry geo:asWKT ) ] .
-
-:BandedBirdShape a sh:NodeShape ;
-    sh:targetClass bird:BandedBird ;
-    idx:facetHierarchy dim:geography ;
-    sh:property [ idx:field field:label ; sh:path ( bird:species skos:prefLabel ) ] ;
-    sh:property [ idx:field field:bandNumber ; sh:path bird:bandNumber ] ;
-    sh:property [ idx:field field:bandColours ; sh:path rdfs:comment ] ;
-    sh:property [ idx:field field:species ; sh:path bird:species ] ;
-    sh:property [ idx:field field:date ; sh:path bird:bandedOn ] ;
-    sh:property [ idx:field field:country ; sh:path ( bird:bandedAt bird:country ) ] ;
-    sh:property [ idx:field field:subregion ; sh:path ( bird:bandedAt bird:country skos:broader ) ] ;
-    sh:property [ idx:field field:region ; sh:path ( bird:bandedAt bird:country skos:broader skos:broader ) ] ;
-    idx:nested [
-        idx:joinPath [ sh:inversePath bird:bird ] ;
-        idx:property [ idx:field field:sightingDate ; sh:path bird:date ] ;
-        idx:property [ idx:field field:sightingSite ; sh:path bird:site ] ;
-        idx:property [ idx:field field:sightingCountry ; sh:path ( bird:site bird:country ) ] ;
-        idx:property [ idx:field field:sightingSubregion ; sh:path ( bird:site bird:country skos:broader ) ] ;
-        idx:property [ idx:field field:sightingRegion ; sh:path ( bird:site bird:country skos:broader skos:broader ) ] ;
-        idx:property [ idx:field field:sightingNote ; sh:path bird:note ] ;
-        idx:property [ idx:field field:sightingNotePrefix ; sh:path bird:note ] ;
-        idx:facetHierarchy ( field:sightingRegion field:sightingSubregion field:sightingCountry ) ;
-    ] .
 
 :ConceptShape a sh:NodeShape ;
     sh:targetClass skos:Concept ;
