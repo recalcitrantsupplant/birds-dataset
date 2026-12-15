@@ -87,6 +87,9 @@ field:recordCount     idx:fieldName "recordCount" ; idx:fieldType idx:IntField ;
 
 dim:taxonomy idx:levels ( field:order field:family field:genus ) .
 dim:geography idx:levels ( field:region field:subregion field:country ) .
+# The same levels for each species' monthly record counts, nested in the species. Named, so a
+# facet request addresses it by this IRI.
+dim:recordGeography idx:levels ( field:recordRegion field:recordSubregion field:recordCountry ) .
 
 
 :SpeciesShape a sh:NodeShape ;
@@ -122,7 +125,7 @@ dim:geography idx:levels ( field:region field:subregion field:country ) .
         idx:property [ idx:field field:recordRegion ; sh:path ( bird:country skos:broader skos:broader ) ] ;
         idx:property [ idx:field field:recordMonth ; sh:path bird:month ] ;
         idx:property [ idx:field field:recordCount ; sh:path bird:recordCount ] ;
-        idx:facetHierarchy ( field:recordRegion field:recordSubregion field:recordCountry ) ;
+        idx:facetHierarchy dim:recordGeography ;
     ] .
 
 :OccurrenceShape a sh:NodeShape ;

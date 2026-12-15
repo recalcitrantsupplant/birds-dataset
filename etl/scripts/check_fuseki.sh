@@ -100,6 +100,10 @@ check "the monthly-count hierarchy facets by region" \
   "$(query "SELECT ?v { (?fld ?v ?lo ?hi ?c) luc:facet (\"birds\" \"default\" \"\" \"[\\\"${f}recordRegion\\\"]\" \"\" 1 1) }")" \
   "${region}"
 
+check "the nested monthly-count hierarchy facets by its IRI" \
+  "$(query "SELECT ?v { (?fld ?v ?lo ?hi ?c) luc:facet (\"birds\" \"default\" \"*\" \"[\\\"https://example.org/birds/index/dimension#recordGeography\\\"]\" \"\" 5 1) }")" \
+  "${region}"
+
 oceania=$(query "SELECT (COUNT(DISTINCT ?e) AS ?n) { VALUES ?c { bird:Occurrence bird:Site } ?e a ?c ; bird:country/skos:broader/skos:broader <${region}m49-009> }")
 check "the region filter counts every record SPARQL places in Oceania" \
   "$(query "SELECT ?total { (?h ?e ?s ?total) luc:query (\"birds\" \"default\" \"*:*\" \"{\\\"op\\\":\\\"=\\\",\\\"args\\\":[{\\\"property\\\":\\\"${f}region\\\"},\\\"${region}m49-009\\\"]}\" \"\" 1 0) }")" \
